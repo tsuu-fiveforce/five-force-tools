@@ -1,0 +1,948 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta
+      name="description"
+      content="Stable Diffusion（AUTOMATIC1111）のRegional Prompter用に、複数キャラクターのプロンプトをBREAK区切りで組み立てる無料ツール。"
+    />
+    <link rel="icon" href="data:," />
+    <title>複数人プロンプトビルダー | Regional Prompter用</title>
+    <style>
+      :root {
+        --bg: #071426;
+        --bg-2: #0a1a30;
+        --panel: #0d2038;
+        --panel-2: #0a1830;
+        --line: #1e3a5f;
+        --line-strong: #2b4f7c;
+        --text: #e8f2fc;
+        --muted: #9db8d2;
+        --faint: #6f8dab;
+        --cyan: #22d3ee;
+        --cyan-dark: #0e7490;
+        --radius: 16px;
+      }
+
+      * { box-sizing: border-box; }
+
+      html { scroll-behavior: smooth; }
+
+      body {
+        margin: 0;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        background:
+          linear-gradient(180deg, #0b2140 0, var(--bg) 340px),
+          var(--bg);
+        color: var(--text);
+        font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI",
+          "Yu Gothic", Meiryo, system-ui, sans-serif;
+        line-height: 1.6;
+        -webkit-text-size-adjust: 100%;
+      }
+
+      .wrap {
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 28px 20px 56px;
+      }
+
+      /* ---------- header ---------- */
+      header { margin-bottom: 22px; }
+
+      .tool-tag {
+        display: inline-block;
+        padding: 3px 12px;
+        border: 1px solid var(--line-strong);
+        border-radius: 999px;
+        color: var(--cyan);
+        font-size: 12.5px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+      }
+
+      h1 {
+        margin: 12px 0 6px;
+        font-size: clamp(26px, 4.5vw, 38px);
+        line-height: 1.25;
+        letter-spacing: 0.01em;
+      }
+
+      .lead {
+        margin: 0;
+        max-width: 760px;
+        color: var(--muted);
+        font-size: 15px;
+      }
+
+      .steps {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 22px;
+        margin: 16px 0 0;
+        padding: 0;
+        list-style: none;
+        color: var(--muted);
+        font-size: 13.5px;
+      }
+
+      .steps b {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 20px;
+        height: 20px;
+        margin-right: 7px;
+        border-radius: 50%;
+        background: var(--cyan-dark);
+        color: #fff;
+        font-size: 12px;
+        vertical-align: -4px;
+      }
+
+      /* ---------- layout ---------- */
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+        gap: 22px;
+        align-items: start;
+      }
+
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 20px;
+      }
+
+      .panel + .panel { margin-top: 18px; }
+
+      h2 {
+        margin: 0 0 4px;
+        font-size: 17px;
+        line-height: 1.4;
+      }
+
+      .hint {
+        margin: 0 0 14px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .hint code, .note code {
+        padding: 0 5px;
+        border-radius: 5px;
+        background: var(--panel-2);
+        border: 1px solid var(--line);
+        color: var(--cyan);
+        font-family: ui-monospace, Consolas, monospace;
+        font-size: 12px;
+      }
+
+      /* ---------- count selector ---------- */
+      .count-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .segmented {
+        display: inline-flex;
+        border: 1px solid var(--line-strong);
+        border-radius: 12px;
+        overflow: hidden;
+      }
+
+      .segmented button {
+        min-width: 58px;
+        min-height: 44px;
+        padding: 8px 14px;
+        border: 0;
+        border-right: 1px solid var(--line);
+        background: var(--panel-2);
+        color: var(--muted);
+        font: inherit;
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .segmented button:last-child { border-right: 0; }
+      .segmented button:hover { color: var(--text); }
+
+      .segmented button[aria-pressed="true"] {
+        background: var(--cyan-dark);
+        color: #fff;
+      }
+
+      .reset-btn {
+        min-height: 44px;
+        margin-left: auto;
+        padding: 8px 16px;
+        border: 1px solid var(--line-strong);
+        border-radius: 12px;
+        background: transparent;
+        color: var(--muted);
+        font: inherit;
+        font-size: 13.5px;
+        cursor: pointer;
+      }
+
+      .reset-btn:hover { color: var(--text); border-color: var(--cyan-dark); }
+      .reset-btn.confirm { color: #fda4af; border-color: #9f1239; }
+
+      /* ---------- column preview ---------- */
+      .preview-label {
+        margin: 18px 0 8px;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .preview {
+        display: flex;
+        gap: 6px;
+      }
+
+      .preview-seg {
+        flex: 1 1 0;
+        min-width: 0;
+        padding: 10px 4px 8px;
+        border: 1px solid var(--line);
+        border-top: 4px solid var(--accent, var(--cyan));
+        border-radius: 10px;
+        background: var(--panel-2);
+        text-align: center;
+      }
+
+      .preview-seg .num {
+        display: block;
+        color: var(--faint);
+        font-size: 11px;
+        font-weight: 700;
+      }
+
+      .preview-seg .who {
+        display: block;
+        overflow: hidden;
+        font-size: 15px;
+        font-weight: 700;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+
+      /* ---------- form fields ---------- */
+      label.field { display: block; }
+
+      .field > span {
+        display: block;
+        margin-bottom: 5px;
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .field > span small {
+        margin-left: 6px;
+        color: var(--faint);
+        font-size: 11.5px;
+        font-weight: 400;
+      }
+
+      input[type="text"], textarea {
+        width: 100%;
+        min-height: 44px;
+        padding: 10px 12px;
+        border: 1px solid var(--line-strong);
+        border-radius: 10px;
+        background: var(--panel-2);
+        color: var(--text);
+        font: inherit;
+        font-size: 14.5px;
+      }
+
+      textarea {
+        resize: vertical;
+        line-height: 1.55;
+      }
+
+      input[type="text"]::placeholder, textarea::placeholder { color: var(--faint); }
+
+      input[type="text"]:focus, textarea:focus,
+      button:focus-visible {
+        outline: 2px solid var(--cyan);
+        outline-offset: 1px;
+        border-color: var(--cyan);
+      }
+
+      .mono {
+        font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+        font-size: 13.5px;
+      }
+
+      /* ---------- character cards ---------- */
+      .char-card {
+        margin-top: 16px;
+        padding: 16px 18px 18px;
+        border: 1px solid var(--line);
+        border-top: 4px solid var(--accent, var(--cyan));
+        border-radius: 14px;
+        background: var(--bg-2);
+      }
+
+      .char-head {
+        display: flex;
+        align-items: flex-end;
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+
+      .char-badge {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        margin-bottom: 6px;
+        border-radius: 50%;
+        background: var(--accent, var(--cyan));
+        color: #081426;
+        font-size: 15px;
+        font-weight: 800;
+      }
+
+      .char-name { flex: 1 1 auto; min-width: 0; }
+      .char-name input { font-size: 16px; font-weight: 700; }
+
+      .memo-note {
+        flex: none;
+        padding-bottom: 12px;
+        color: var(--faint);
+        font-size: 12px;
+        white-space: nowrap;
+      }
+
+      .field-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px 14px;
+      }
+
+      .field-grid .wide { grid-column: 1 / -1; }
+
+      /* ---------- output column ---------- */
+      .output-col {
+        position: sticky;
+        top: 18px;
+        max-height: calc(100vh - 36px);
+        overflow-y: auto;
+        scrollbar-width: thin;
+      }
+
+      .settings-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 12px;
+      }
+
+      .setting {
+        padding: 10px 14px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--panel-2);
+      }
+
+      .setting .k {
+        display: block;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .setting .v {
+        display: block;
+        margin-top: 2px;
+        font-size: 16px;
+        font-weight: 800;
+        color: var(--cyan);
+      }
+
+      .setting .v.off { color: var(--faint); }
+
+      .out-block { margin-top: 20px; }
+
+      .out-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 8px;
+      }
+
+      .out-head h3 {
+        flex: none;
+        margin: 0;
+        font-size: 15px;
+        white-space: nowrap;
+      }
+
+      .out-head .where {
+        flex: 1 1 auto;
+        min-width: 0;
+        color: var(--faint);
+        font-size: 12px;
+      }
+
+      .copy-btn {
+        flex: none;
+        min-height: 40px;
+        margin-left: auto;
+        padding: 7px 18px;
+        border: 0;
+        border-radius: 10px;
+        background: var(--cyan-dark);
+        color: #fff;
+        font: inherit;
+        font-size: 13.5px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .copy-btn:hover { background: #0891b2; }
+      .copy-btn.done { background: #047857; }
+
+      #out-prompt { height: 228px; }
+      #out-negative { height: 96px; }
+
+      .warn {
+        display: none;
+        margin: 8px 0 0;
+        color: #fbbf24;
+        font-size: 13px;
+      }
+
+      .warn.show { display: block; }
+
+      .note {
+        margin: 14px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      /* ---------- tips ---------- */
+      .tips { margin-top: 22px; }
+
+      .tips-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+        margin-top: 12px;
+      }
+
+      .tip {
+        padding: 14px 16px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--panel-2);
+        font-size: 13.5px;
+        color: var(--muted);
+      }
+
+      .tip b {
+        display: block;
+        margin-bottom: 4px;
+        color: var(--text);
+        font-size: 14px;
+      }
+
+      .tip code {
+        padding: 0 5px;
+        border-radius: 5px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        color: var(--cyan);
+        font-family: ui-monospace, Consolas, monospace;
+        font-size: 12px;
+      }
+
+      footer {
+        margin-top: 28px;
+        color: var(--faint);
+        font-size: 12.5px;
+        text-align: center;
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+      }
+
+      /* ---------- responsive ---------- */
+      @media (max-width: 960px) {
+        .layout { grid-template-columns: 1fr; }
+        .output-col {
+          position: static;
+          max-height: none;
+          overflow: visible;
+        }
+        .tips-grid { grid-template-columns: 1fr; }
+      }
+
+      @media (max-width: 600px) {
+        .wrap { padding: 20px 14px 44px; }
+        .panel { padding: 16px 14px; }
+        .field-grid { grid-template-columns: 1fr; }
+        .memo-note { display: none; }
+        .segmented button { min-width: 52px; padding: 8px 10px; }
+        .reset-btn { margin-left: 0; }
+        .settings-grid { grid-template-columns: 1fr 1fr; }
+        #out-prompt { height: 200px; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <span class="tool-tag">AUTOMATIC1111 / Regional Prompter 用</span>
+        <h1>複数人プロンプトビルダー</h1>
+        <p class="lead">
+          キャラごとに髪・目・服・表情・ポーズを分けて入力すると、Regional
+          Prompter用の <strong>BREAK区切りプロンプト</strong> と
+          <strong>Divide Ratio</strong> を自動で組み立てます。あとはコピーして貼るだけです。
+        </p>
+        <ol class="steps">
+          <li><b>1</b>人数を選ぶ</li>
+          <li><b>2</b>共通プロンプトと各キャラを入力</li>
+          <li><b>3</b>出力をコピーして貼り付け</li>
+        </ol>
+      </header>
+
+      <div class="layout">
+        <!-- ================= 入力 ================= -->
+        <div class="input-col">
+          <section class="panel" aria-labelledby="h-count">
+            <h2 id="h-count">人数</h2>
+            <p class="hint">画面を横に何分割するか決めます。左からキャラ1、キャラ2…の順に並びます。</p>
+            <div class="count-row">
+              <div class="segmented" role="group" aria-label="キャラクターの人数">
+                <button type="button" data-count="2" aria-pressed="false">2人</button>
+                <button type="button" data-count="3" aria-pressed="false">3人</button>
+                <button type="button" data-count="4" aria-pressed="false">4人</button>
+                <button type="button" data-count="5" aria-pressed="true">5人</button>
+              </div>
+              <button type="button" class="reset-btn" id="reset-btn">初期値に戻す</button>
+            </div>
+
+            <p class="preview-label">画面の並び（左 → 右）</p>
+            <div class="preview" id="preview" aria-hidden="true"></div>
+          </section>
+
+          <section class="panel" aria-labelledby="h-common">
+            <h2 id="h-common">共通プロンプト</h2>
+            <p class="hint">
+              全員・画面全体に効かせたい要素を英語で書きます。画質タグ、背景、構図など。
+              髪色などキャラ固有の要素はここに書かないのがコツです。
+            </p>
+            <label class="field">
+              <textarea id="common" class="mono" rows="3" spellcheck="false" aria-label="共通プロンプト"></textarea>
+            </label>
+          </section>
+
+          <section class="panel" aria-labelledby="h-negative">
+            <h2 id="h-negative">ネガティブプロンプト</h2>
+            <p class="hint">出てほしくない要素を英語で書きます。人数が多いほど手や体の崩れ対策が効きます。</p>
+            <label class="field">
+              <textarea id="negative" class="mono" rows="3" spellcheck="false" aria-label="ネガティブプロンプト"></textarea>
+            </label>
+          </section>
+
+          <section class="panel" aria-labelledby="h-chars">
+            <h2 id="h-chars">キャラクター別プロンプト</h2>
+            <p class="hint">
+              各キャラの見た目を英語で入力します。空欄の項目は自動でスキップされるので、
+              決まっているところだけ書けばOKです。名前はメモ用で、プロンプトには入りません。
+            </p>
+            <div id="chars"></div>
+          </section>
+        </div>
+
+        <!-- ================= 出力 ================= -->
+        <div class="output-col">
+          <section class="panel" aria-labelledby="h-output">
+            <h2 id="h-output">出力</h2>
+            <p class="hint">入力に合わせて自動で更新されます。Regional Prompterは次の設定にしてください。</p>
+
+            <div class="settings-grid">
+              <div class="setting">
+                <span class="k">生成モード（Generation Mode）</span>
+                <span class="v">Attention</span>
+              </div>
+              <div class="setting">
+                <span class="k">分割モード（Divide Mode）</span>
+                <span class="v">Columns</span>
+              </div>
+              <div class="setting">
+                <span class="k">共通プロンプト（Use common prompt）</span>
+                <span class="v">ON</span>
+              </div>
+              <div class="setting">
+                <span class="k">ベースプロンプト（Use base prompt）</span>
+                <span class="v off">OFF</span>
+              </div>
+            </div>
+
+            <div class="out-block">
+              <div class="out-head">
+                <h3>Divide Ratio</h3>
+                <span class="where">Regional Prompterの入力欄へ</span>
+                <button type="button" class="copy-btn" data-copy="out-ratio">コピー</button>
+              </div>
+              <input type="text" id="out-ratio" class="mono" readonly aria-label="Divide Ratio" />
+            </div>
+
+            <div class="out-block">
+              <div class="out-head">
+                <h3>プロンプト</h3>
+                <span class="where">通常のプロンプト欄へ</span>
+                <button type="button" class="copy-btn" data-copy="out-prompt">コピー</button>
+              </div>
+              <textarea id="out-prompt" class="mono" readonly spellcheck="false" aria-label="組み立てたプロンプト"></textarea>
+              <p class="warn" id="common-warn">
+                共通プロンプトが空です。共通プロンプトONでは先頭が共通エリアになるため、
+                画質タグなど何か入れてください。
+              </p>
+              <p class="note">
+                構成は「共通プロンプト → キャラ1 → キャラ2 …」の順で、
+                <code>BREAK</code> で区切られています。各キャラの先頭には人数固定のため
+                <code>1boy</code> を自動で付けています。
+              </p>
+            </div>
+
+            <div class="out-block">
+              <div class="out-head">
+                <h3>ネガティブプロンプト</h3>
+                <span class="where">ネガティブ欄へ</span>
+                <button type="button" class="copy-btn" data-copy="out-negative">コピー</button>
+              </div>
+              <textarea id="out-negative" class="mono" readonly spellcheck="false" aria-label="ネガティブプロンプト出力"></textarea>
+            </div>
+
+            <p class="sr-only" role="status" id="copy-status"></p>
+          </section>
+        </div>
+      </div>
+
+      <section class="panel tips" aria-labelledby="h-tips">
+        <h2 id="h-tips">うまくいかないときのコツ</h2>
+        <div class="tips-grid">
+          <div class="tip">
+            <b>BREAKは消さない・大文字のまま</b>
+            <code>BREAK</code> がエリアの区切りです。消したり小文字にしたりすると、
+            キャラごとの振り分けが崩れます。
+          </div>
+          <div class="tip">
+            <b>髪色などが混ざる（色移り）とき</b>
+            そのキャラの髪を <code>(silver hair:1.2)</code> のように少し強めると安定します。
+            共通プロンプト側に髪色や目の色を書かないことも大事です。
+          </div>
+          <div class="tip">
+            <b>全員おそろいの衣装にしたいとき</b>
+            制服などは共通プロンプトに書いて、各キャラの「服」を空欄にすると楽です。
+            逆にキャラごとに違う服なら、共通側には服を書かないでください。
+          </div>
+        </div>
+      </section>
+
+      <footer>複数人プロンプトビルダー — Stable Diffusion（AUTOMATIC1111）Regional Prompter用</footer>
+    </div>
+
+    <script>
+      "use strict";
+
+      /* ============================================================
+         初期値（ここを書き換えると、開いたときの入力内容を変えられます）
+         ============================================================ */
+      var DEFAULT_COMMON =
+        "masterpiece, best quality, group photo, standing in a row, upper body, looking at viewer";
+      var DEFAULT_NEGATIVE =
+        "worst quality, low quality, bad anatomy, bad hands, extra fingers, missing fingers, " +
+        "deformed, blurry, duplicate, merged bodies, extra arms, extra legs";
+
+      var DEFAULT_CHARACTERS = [
+        {
+          name: "麟",
+          hair: "messy silver hair",
+          eyes: "blue eyes",
+          outfit: "beige hoodie, black jacket",
+          expression: "bright smile",
+          pose: "waving"
+        },
+        {
+          name: "祥騎",
+          hair: "pink hair, black headband with crescent moon",
+          eyes: "red eyes",
+          outfit: "black jacket",
+          expression: "confident smile",
+          pose: "arms crossed"
+        },
+        {
+          name: "魁星",
+          hair: "",
+          eyes: "",
+          outfit: "",
+          expression: "gentle smile",
+          pose: "hands behind back"
+        },
+        {
+          name: "大牙",
+          hair: "",
+          eyes: "",
+          outfit: "",
+          expression: "cheerful grin",
+          pose: "thumbs up"
+        },
+        {
+          name: "出雲",
+          hair: "",
+          eyes: "",
+          outfit: "",
+          expression: "calm expression",
+          pose: "hand in pocket"
+        }
+      ];
+
+      var ACCENTS = ["#22d3ee", "#f472b6", "#fbbf24", "#34d399", "#a78bfa"];
+
+      var FIELDS = [
+        { key: "hair", label: "髪", en: "Hair", placeholder: "例: short black hair", wide: false },
+        { key: "eyes", label: "目", en: "Eyes", placeholder: "例: brown eyes", wide: false },
+        { key: "outfit", label: "服", en: "Outfit", placeholder: "例: school uniform, red necktie", wide: true },
+        { key: "expression", label: "表情", en: "Expression", placeholder: "例: smile", wide: false },
+        { key: "pose", label: "ポーズ", en: "Pose", placeholder: "例: peace sign", wide: false }
+      ];
+
+      var count = 5;
+
+      var commonEl = document.getElementById("common");
+      var negativeEl = document.getElementById("negative");
+      var charsEl = document.getElementById("chars");
+      var previewEl = document.getElementById("preview");
+      var outRatio = document.getElementById("out-ratio");
+      var outPrompt = document.getElementById("out-prompt");
+      var outNegative = document.getElementById("out-negative");
+      var commonWarn = document.getElementById("common-warn");
+      var copyStatus = document.getElementById("copy-status");
+
+      /* ---------- キャラカードを生成 ---------- */
+      function buildCards() {
+        charsEl.innerHTML = "";
+        DEFAULT_CHARACTERS.forEach(function (ch, i) {
+          var card = document.createElement("div");
+          card.className = "char-card";
+          card.dataset.index = i;
+          card.style.setProperty("--accent", ACCENTS[i]);
+
+          var head = document.createElement("div");
+          head.className = "char-head";
+
+          var badge = document.createElement("span");
+          badge.className = "char-badge";
+          badge.textContent = i + 1;
+          head.appendChild(badge);
+
+          var nameLabel = document.createElement("label");
+          nameLabel.className = "field char-name";
+          var nameSpan = document.createElement("span");
+          nameSpan.innerHTML = "名前 <small>Name</small>";
+          var nameInput = document.createElement("input");
+          nameInput.type = "text";
+          nameInput.value = ch.name;
+          nameInput.dataset.char = i;
+          nameInput.dataset.field = "name";
+          nameInput.setAttribute("aria-label", "キャラ" + (i + 1) + "の名前（メモ用）");
+          nameLabel.appendChild(nameSpan);
+          nameLabel.appendChild(nameInput);
+          head.appendChild(nameLabel);
+
+          var memo = document.createElement("span");
+          memo.className = "memo-note";
+          memo.textContent = "メモ用・出力されません";
+          head.appendChild(memo);
+
+          card.appendChild(head);
+
+          var grid = document.createElement("div");
+          grid.className = "field-grid";
+          FIELDS.forEach(function (f) {
+            var label = document.createElement("label");
+            label.className = "field" + (f.wide ? " wide" : "");
+            var span = document.createElement("span");
+            span.innerHTML = f.label + " <small>" + f.en + "</small>";
+            var input = document.createElement("input");
+            input.type = "text";
+            input.value = ch[f.key];
+            input.placeholder = f.placeholder;
+            input.dataset.char = i;
+            input.dataset.field = f.key;
+            input.spellcheck = false;
+            input.setAttribute(
+              "aria-label",
+              "キャラ" + (i + 1) + "の" + f.label
+            );
+            label.appendChild(span);
+            label.appendChild(input);
+            grid.appendChild(label);
+          });
+          card.appendChild(grid);
+          charsEl.appendChild(card);
+        });
+      }
+
+      function fieldValue(charIndex, field) {
+        var el = charsEl.querySelector(
+          'input[data-char="' + charIndex + '"][data-field="' + field + '"]'
+        );
+        return el ? el.value.trim().replace(/,+$/, "").trim() : "";
+      }
+
+      /* ---------- 出力を組み立て ---------- */
+      function update() {
+        // 人数に応じてカードの表示を切り替え（入力内容は保持）
+        Array.prototype.forEach.call(charsEl.children, function (card, i) {
+          card.style.display = i < count ? "" : "none";
+        });
+
+        // 並びプレビュー
+        previewEl.innerHTML = "";
+        for (var i = 0; i < count; i++) {
+          var seg = document.createElement("div");
+          seg.className = "preview-seg";
+          seg.style.setProperty("--accent", ACCENTS[i]);
+          var num = document.createElement("span");
+          num.className = "num";
+          num.textContent = "キャラ" + (i + 1);
+          var who = document.createElement("span");
+          who.className = "who";
+          who.textContent = fieldValue(i, "name") || "（名前なし）";
+          seg.appendChild(num);
+          seg.appendChild(who);
+          previewEl.appendChild(seg);
+        }
+
+        // Divide Ratio
+        var ratio = [];
+        for (var r = 0; r < count; r++) ratio.push("1");
+        outRatio.value = ratio.join(",");
+
+        // プロンプト: 共通 BREAK キャラ1 BREAK キャラ2 ...
+        var common = commonEl.value.trim().replace(/,+$/, "").trim();
+        var regions = [];
+        for (var c = 0; c < count; c++) {
+          var parts = ["1boy"];
+          FIELDS.forEach(function (f) {
+            var v = fieldValue(c, f.key);
+            if (v) parts.push(v);
+          });
+          regions.push(parts.join(", "));
+        }
+        outPrompt.value = [common].concat(regions).join("\nBREAK\n");
+        commonWarn.className = "warn" + (common ? "" : " show");
+
+        // ネガティブ
+        outNegative.value = negativeEl.value.trim();
+      }
+
+      /* ---------- 人数切り替え ---------- */
+      var countButtons = document.querySelectorAll(".segmented button");
+      Array.prototype.forEach.call(countButtons, function (btn) {
+        btn.addEventListener("click", function () {
+          count = parseInt(btn.dataset.count, 10);
+          Array.prototype.forEach.call(countButtons, function (b) {
+            b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+          });
+          update();
+        });
+      });
+
+      /* ---------- 入力のたびに更新 ---------- */
+      document.addEventListener("input", function (e) {
+        if (e.target === commonEl || e.target === negativeEl || charsEl.contains(e.target)) {
+          update();
+        }
+      });
+
+      /* ---------- コピー ---------- */
+      function copyFrom(el, btn) {
+        var text = el.value;
+        function done(ok) {
+          var original = "コピー";
+          btn.textContent = ok ? "コピーしました" : "選択しました";
+          btn.classList.toggle("done", ok);
+          copyStatus.textContent = ok
+            ? "コピーしました"
+            : "テキストを選択しました。Ctrl+C（MacはCommand+C）でコピーしてください";
+          setTimeout(function () {
+            btn.textContent = original;
+            btn.classList.remove("done");
+          }, 1800);
+        }
+        function fallback() {
+          el.focus();
+          el.select();
+          var ok = false;
+          try { ok = document.execCommand("copy"); } catch (err) { ok = false; }
+          done(ok);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () { done(true); }, fallback);
+        } else {
+          fallback();
+        }
+      }
+
+      Array.prototype.forEach.call(document.querySelectorAll(".copy-btn"), function (btn) {
+        btn.addEventListener("click", function () {
+          copyFrom(document.getElementById(btn.dataset.copy), btn);
+        });
+      });
+
+      /* ---------- 初期値に戻す（2回押しで実行） ---------- */
+      var resetBtn = document.getElementById("reset-btn");
+      var resetTimer = null;
+      resetBtn.addEventListener("click", function () {
+        if (!resetBtn.classList.contains("confirm")) {
+          resetBtn.classList.add("confirm");
+          resetBtn.textContent = "本当に戻す？もう一度押す";
+          resetTimer = setTimeout(function () {
+            resetBtn.classList.remove("confirm");
+            resetBtn.textContent = "初期値に戻す";
+          }, 3000);
+          return;
+        }
+        clearTimeout(resetTimer);
+        resetBtn.classList.remove("confirm");
+        resetBtn.textContent = "初期値に戻す";
+        commonEl.value = DEFAULT_COMMON;
+        negativeEl.value = DEFAULT_NEGATIVE;
+        buildCards();
+        update();
+      });
+
+      /* ---------- 初期化 ---------- */
+      commonEl.value = DEFAULT_COMMON;
+      negativeEl.value = DEFAULT_NEGATIVE;
+      buildCards();
+      update();
+    </script>
+  </body>
+</html>
