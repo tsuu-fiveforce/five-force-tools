@@ -200,6 +200,20 @@
 
       .guide-settings span strong { color: var(--cyan); }
 
+      .guide-many {
+        margin-top: 16px;
+        padding: 14px 16px;
+        border: 1px solid #b45309;
+        border-radius: 12px;
+        background: #2a1d04;
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .guide-many b { color: #fcd34d; }
+      .guide-many p { margin: 0 0 8px; }
+      .guide-many p:last-child { margin-bottom: 0; }
+
       /* ---------- layout ---------- */
       .layout {
         display: grid;
@@ -659,7 +673,12 @@
               <span>Divide Ratio: <strong id="guide-ratio">1,1,1,1,1</strong></span>
               <span>Use common prompt: <strong>ON</strong></span>
               <span>Use base prompt: <strong>OFF</strong></span>
+              <span>Overlap ratio（オーバーレイ比率）: <strong>0</strong></span>
+              <span>Base ratio（基本比率）: <strong>0</strong></span>
+              <span>CFGスケール: <strong>7</strong></span>
             </span>
+            特にDivide Ratioは人数と必ず一致させてください（5人なら <code>1,1,1,1,1</code>）。
+            <code>1,1</code> のままだと2分割のままになり、人数が崩れます。
           </li>
           <li>
             <b>プロンプトを貼り付ける</b>
@@ -680,6 +699,24 @@
             まずRegional PrompterのActiveがONか、サイズが横長かを確認してください。
           </li>
         </ol>
+        <div class="guide-many">
+          <p>
+            <b>4〜5人で7〜8人に増殖するとき</b><br />
+            一番の原因は、共通プロンプトに人数が書かれていることです。共通プロンプトは
+            <strong>全エリアに効く</strong>ので、そこに <code>5boys</code> や
+            <code>exactly five boys</code> があると、各エリアがそれぞれ複数人を描こうとして増殖します。
+            共通プロンプトには人数を書かず、画質・背景・構図など場面と画風だけにしてください
+            （このツールも人数タグは自動で付けません。人数は各エリアの
+            <code>1boy, solo</code> とDivide Ratioの分割数で決まります）。
+          </p>
+          <p>
+            あわせて4〜5人では、Divide Ratioを人数分（5人なら <code>1,1,1,1,1</code>）、
+            Overlap ratio（オーバーレイ比率）を <code>0</code>、Base ratio（基本比率）を <code>0</code>、
+            CFGスケールを <code>7</code>、キャンバスを5人なら <code>2048×832</code>
+            （4人なら <code>1792×832</code>）にしてください。OverlapやBaseが残っていると
+            隣のエリアと混ざって同じキャラが増えやすくなります。
+          </p>
+        </div>
       </section>
 
       <div class="layout">
@@ -705,16 +742,22 @@
           <section class="panel" aria-labelledby="h-common">
             <h2 id="h-common">共通プロンプト</h2>
             <p class="hint">
-              全員・画面全体に効かせたい要素を英語で書きます。画質タグ、背景、構図など。
-              髪色などキャラ固有の要素はここに書かないのがコツです。
-              <code>group photo</code> は人数が増えやすいので避けて、
+              全員・画面全体に効かせたい要素を英語で書きます。画質タグ、背景、構図など、
+              <strong>場面と画風だけ</strong>にしてください。髪色などキャラ固有の要素はここに書かないのがコツです。
+              <strong>人数は絶対に書かないでください。</strong>共通プロンプトは全エリアに効くため、
+              <code>5boys</code> や <code>exactly five boys</code> のような人数タグがあると、
+              各エリアが複数人を描こうとして7〜8人に増殖します（このツールも人数タグは自動で付けません）。
+              <code>group photo</code> も人数が増えやすいので避けて、
               初期値のように間隔を空ける構図タグ（<code>standing apart</code> など）を入れるのがおすすめです。
-              人数タグ（<code id="count-tag-hint">5boys, exactly five boys</code>）は、
-              選んだ人数に合わせて出力の先頭へ自動で付きます。
             </p>
             <label class="field">
               <textarea id="common" class="mono" rows="3" spellcheck="false" aria-label="共通プロンプト"></textarea>
             </label>
+            <p class="warn" id="count-warn">
+              ⚠ 共通プロンプトに人数タグが入っています。共通プロンプトは全エリアに効くので、
+              各エリアが複数人を描こうとして増殖します。人数の指定は消して、
+              場面・画風だけにしてください。
+            </p>
           </section>
 
           <section class="panel" aria-labelledby="h-negative">
@@ -778,6 +821,18 @@
                 <span class="k">ベースプロンプト（Use base prompt）</span>
                 <span class="v off">OFF</span>
               </div>
+              <div class="setting">
+                <span class="k">オーバーレイ比率（Overlap ratio）— 4〜5人では特に必須</span>
+                <span class="v">0</span>
+              </div>
+              <div class="setting">
+                <span class="k">基本比率（Base ratio）— 4〜5人では特に必須</span>
+                <span class="v">0</span>
+              </div>
+              <div class="setting wide">
+                <span class="k">CFGスケール（4〜5人のとき）</span>
+                <span class="v">7</span>
+              </div>
             </div>
 
             <div class="out-block">
@@ -797,15 +852,17 @@
               </div>
               <textarea id="out-prompt" class="mono" readonly spellcheck="false" aria-label="組み立てたプロンプト"></textarea>
               <p class="warn" id="common-warn">
-                共通プロンプトが空です。人数タグだけは自動で入りますが、
-                共通プロンプトONでは先頭が共通エリアになるため、画質タグなど何か入れてください。
+                共通プロンプトが空です。共通プロンプトONでは先頭が共通エリアになるため、
+                画質タグや背景など、場面・画風の指定を何か入れてください（人数は書かないでください）。
               </p>
               <p class="note">
                 構成は「共通プロンプト → キャラ1 → キャラ2 …」の順で、
-                <code>BREAK</code> で区切られています。共通プロンプトの先頭には人数タグ
-                （<code id="count-tag-note">5boys, exactly five boys</code>）、
-                各キャラの先頭には <code>1boy, solo, single character in this region</code>
-                を自動で付けています（1エリアに1人だけ、という指定です）。
+                <code>BREAK</code> で区切られています。共通プロンプトは全エリアに効くため
+                場面・画風だけで、<strong>人数タグは付けていません</strong>
+                （付けると各エリアが複数人を描こうとして増殖します）。
+                人数はDivide Ratioの分割数と、各キャラ先頭の
+                <code>1boy, solo, single character in this region</code>
+                （1エリアに1人だけ、という指定）で決まります。
               </p>
             </div>
 
@@ -826,6 +883,15 @@
       <section class="panel tips" aria-labelledby="h-tips">
         <h2 id="h-tips">うまくいかないときのコツ</h2>
         <div class="tips-grid">
+          <div class="tip">
+            <b>5人のつもりが7〜8人に増殖するとき</b>
+            まず共通プロンプトに <code>5boys</code> や <code>exactly five boys</code> のような
+            人数タグが残っていないか確認してください。共通プロンプトは全エリアに効くので、
+            人数が書かれていると各エリアが複数人を描こうとします。共通は場面・画風だけにして、
+            あわせてDivide Ratioが人数分（5人なら <code>1,1,1,1,1</code>）、
+            Overlap ratio <code>0</code>、Base ratio <code>0</code>、CFGスケール <code>7</code>、
+            キャンバス <code>2048×832</code> になっているかも確認してください。
+          </div>
           <div class="tip">
             <b>Forgeのキャラ系スタイルプリセットは外す</b>
             Regional Prompterを使うときは、プロンプト欄の横で選ばれている
@@ -902,8 +968,9 @@
         "animal, wolf, dragon, monster, creature, beast, sharp teeth, " +
         "text, numbers, watermark, adult man, old man";
 
-      /* 人数タグと、人数オーバー対策のネガティブ（選んだ人数で切り替わる） */
-      var COUNT_WORDS = { 2: "two", 3: "three", 4: "four", 5: "five" };
+      /* 人数オーバー対策のネガティブ（選んだ人数で切り替わる）。
+         共通プロンプトには人数タグを付けない: 共通は全エリアに効くため、
+         人数を書くと各エリアが複数人を描こうとして増殖する。 */
       var EXTRA_PERSON = {
         2: "third person",
         3: "fourth person",
@@ -1020,8 +1087,7 @@
       var copyStatus = document.getElementById("copy-status");
       var guideRatio = document.getElementById("guide-ratio");
       var canvasSize = document.getElementById("canvas-size");
-      var countTagHint = document.getElementById("count-tag-hint");
-      var countTagNote = document.getElementById("count-tag-note");
+      var countWarn = document.getElementById("count-warn");
 
       /* ---------- キャラカードを生成 ---------- */
       function buildCards() {
@@ -1126,21 +1192,16 @@
         guideRatio.textContent = outRatio.value;
         canvasSize.textContent = CANVAS_SIZES[count];
 
-        // 人数タグ（例: 2boys, exactly two boys）
-        var countTag = count + "boys, exactly " + COUNT_WORDS[count] + " boys";
-        countTagHint.textContent = countTag;
-        countTagNote.textContent = countTag;
-
         // プロンプト: 共通 BREAK キャラ1 BREAK キャラ2 ...
+        // 共通プロンプトは場面・画風だけ。人数タグは付けない
+        // （共通は全エリアに効くため、人数があると各エリアで増殖する）。
         var common = commonEl.value.trim().replace(/,+$/, "").trim();
-        // 共通プロンプトに人数タグが無ければ先頭へ自動追加
-        var hasCountTag = new RegExp(
-          "(^|[^0-9a-z])(" + count + "\\s*boys?|" + COUNT_WORDS[count] + "\\s+boys?)\\b",
-          "i"
-        ).test(common);
-        var commonOut = hasCountTag
-          ? common
-          : countTag + (common ? ", " + common : "");
+        // 手書きで人数タグが入っていたら警告する（自動では消さない）
+        var hasCountTag =
+          /\b\d+\s*(boys?|girls?|people|persons?|characters?)\b/i.test(common) ||
+          /\b(two|three|four|five|six)\s+(boys?|girls?|people|persons?|characters?)\b/i.test(common) ||
+          /\bexactly\s+\w+\s+(boys?|girls?|people|persons?)\b/i.test(common);
+        countWarn.className = "warn" + (hasCountTag ? " show" : "");
         var regions = [];
         for (var c = 0; c < count; c++) {
           var parts = ["1boy", "solo", "single character in this region"];
@@ -1150,7 +1211,7 @@
           });
           regions.push(parts.join(", "));
         }
-        outPrompt.value = [commonOut].concat(regions).join("\nBREAK\n");
+        outPrompt.value = [common].concat(regions).join("\nBREAK\n");
         commonWarn.className = "warn" + (common ? "" : " show");
 
         // ネガティブ: 人数オーバー対策を、入っていない分だけ自動追加
