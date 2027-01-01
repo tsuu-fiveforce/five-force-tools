@@ -102,6 +102,104 @@
         vertical-align: -4px;
       }
 
+      /* ---------- usage guide ---------- */
+      .guide {
+        margin-bottom: 22px;
+        padding: 20px 22px;
+        border: 2px solid #b45309;
+        border-radius: var(--radius);
+        background: #1c1503;
+      }
+
+      .guide h2 {
+        margin: 0 0 10px;
+        font-size: 19px;
+        color: #fcd34d;
+      }
+
+      .guide-warn {
+        margin: 0 0 16px;
+        padding: 12px 14px;
+        border: 1px solid #b45309;
+        border-radius: 12px;
+        background: #2a1d04;
+        color: #fde68a;
+        font-size: 14.5px;
+        font-weight: 700;
+      }
+
+      .guide-warn code, .guide-steps code {
+        padding: 0 5px;
+        border-radius: 5px;
+        background: var(--panel-2);
+        border: 1px solid var(--line-strong);
+        color: var(--cyan);
+        font-family: ui-monospace, Consolas, monospace;
+        font-size: 12.5px;
+        font-weight: 700;
+      }
+
+      .guide-steps {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px 22px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        counter-reset: guide;
+      }
+
+      .guide-steps li {
+        position: relative;
+        padding-left: 42px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .guide-steps li::before {
+        counter-increment: guide;
+        content: counter(guide);
+        position: absolute;
+        left: 0;
+        top: 1px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: #b45309;
+        color: #fff;
+        font-size: 15px;
+        font-weight: 800;
+      }
+
+      .guide-steps b {
+        display: block;
+        margin-bottom: 2px;
+        color: var(--text);
+        font-size: 15px;
+      }
+
+      .guide-settings {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+      }
+
+      .guide-settings span {
+        padding: 3px 10px;
+        border: 1px solid var(--line-strong);
+        border-radius: 999px;
+        background: var(--panel-2);
+        color: var(--text);
+        font-size: 12.5px;
+        font-weight: 700;
+      }
+
+      .guide-settings span strong { color: var(--cyan); }
+
       /* ---------- layout ---------- */
       .layout {
         display: grid;
@@ -372,6 +470,16 @@
 
       .setting .v.off { color: var(--faint); }
 
+      .setting.must {
+        grid-column: 1 / -1;
+        border-color: #b45309;
+        background: #2a1d04;
+      }
+
+      .setting.must .v { color: #fcd34d; }
+
+      .setting.wide { grid-column: 1 / -1; }
+
       .out-block { margin-top: 20px; }
 
       .out-head {
@@ -436,7 +544,7 @@
 
       .tips-grid {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(2, 1fr);
         gap: 14px;
         margin-top: 12px;
       }
@@ -492,6 +600,7 @@
           overflow: visible;
         }
         .tips-grid { grid-template-columns: 1fr; }
+        .guide-steps { grid-template-columns: 1fr; }
       }
 
       @media (max-width: 600px) {
@@ -523,9 +632,55 @@
         <ol class="steps">
           <li><b>1</b>人数を選ぶ</li>
           <li><b>2</b>共通プロンプトと各キャラを入力</li>
-          <li><b>3</b>出力をコピーして貼り付け</li>
+          <li><b>3</b>Regional PrompterをONにして貼り付け</li>
         </ol>
       </header>
+
+      <section class="guide" aria-labelledby="h-guide">
+        <h2 id="h-guide">使い方 — まずAUTOMATIC1111側の設定から</h2>
+        <p class="guide-warn">
+          ⚠ <code>BREAK</code> を貼るだけでは効きません。Regional PrompterをONにしないと
+          キャラごとの振り分けは行われず、髪色や服が混ざったり、2人のつもりが5人出たりします。
+          生成前に必ず下の手順でONにしてください。
+        </p>
+        <ol class="guide-steps">
+          <li>
+            <b>Regional Prompterを開いてONにする</b>
+            AUTOMATIC1111の <code>txt2img</code> タブで画面を下へスクロールし、
+            「Regional Prompter」パネルを開いて <strong>Active（Enable）にチェック</strong>を入れます。
+            パネルが見当たらない場合は、拡張機能が未インストールです。
+          </li>
+          <li>
+            <b>設定をこの通りにする</b>
+            パネル内の項目を次の値に合わせます。Divide Ratioはこのツールの出力をそのまま貼ってください。
+            <span class="guide-settings">
+              <span>Generation Mode: <strong>Attention</strong></span>
+              <span>Divide Mode: <strong>Columns</strong></span>
+              <span>Divide Ratio: <strong id="guide-ratio">1,1,1,1,1</strong></span>
+              <span>Use common prompt: <strong>ON</strong></span>
+              <span>Use base prompt: <strong>OFF</strong></span>
+            </span>
+          </li>
+          <li>
+            <b>プロンプトを貼り付ける</b>
+            このツールの「プロンプト」を通常のプロンプト欄へ、「ネガティブプロンプト」を
+            ネガティブ欄へコピーして貼ります。<code>BREAK</code> の行は消さないでください。
+          </li>
+          <li>
+            <b>キャンバスを横長にしてGenerate</b>
+            サイズは人数に合わせて横長にしてください。
+            <span class="guide-settings">
+              <span>2人: <strong>1536×832</strong>（1280×896でも可）</span>
+              <span>3人: <strong>1536×832</strong></span>
+              <span>4人: <strong>1792×832</strong></span>
+              <span>5人: <strong>2048×832</strong></span>
+            </span>
+            正方形の <code>1024×1024</code> は1人分の幅が狭くてエリアが窮屈になり、
+            真ん中に余分な人が生えやすくなります。人数が増えたり髪色が混ざったりしたら、
+            まずRegional PrompterのActiveがONか、サイズが横長かを確認してください。
+          </li>
+        </ol>
+      </section>
 
       <div class="layout">
         <!-- ================= 入力 ================= -->
@@ -552,6 +707,10 @@
             <p class="hint">
               全員・画面全体に効かせたい要素を英語で書きます。画質タグ、背景、構図など。
               髪色などキャラ固有の要素はここに書かないのがコツです。
+              <code>group photo</code> は人数が増えやすいので避けて、
+              初期値のように間隔を空ける構図タグ（<code>standing apart</code> など）を入れるのがおすすめです。
+              人数タグ（<code id="count-tag-hint">5boys, exactly five boys</code>）は、
+              選んだ人数に合わせて出力の先頭へ自動で付きます。
             </p>
             <label class="field">
               <textarea id="common" class="mono" rows="3" spellcheck="false" aria-label="共通プロンプト"></textarea>
@@ -560,7 +719,16 @@
 
           <section class="panel" aria-labelledby="h-negative">
             <h2 id="h-negative">ネガティブプロンプト</h2>
-            <p class="hint">出てほしくない要素を英語で書きます。人数が多いほど手や体の崩れ対策が効きます。</p>
+            <p class="hint">
+              出てほしくない要素を英語で書きます。人数オーバー対策（<code>extra people</code> など）は、
+              選んだ人数に合わせて出力へ自動で追加されます。幼児化対策
+              （<code>child, chibi, baby face</code> など）と、目の色が混ざる
+              <code>heterochromia</code>（オッドアイ）も初期値・自動追加に入っています。
+              さらに、乱入しがちな獣（<code>animal, wolf, dragon, monster, creature, beast</code>）、
+              ギザギザの鋭い歯（<code>sharp teeth</code>。麟・祥騎の小さな牙 <code>small fang</code> は残ります）、勝手に入る文字・数字
+              （<code>text, numbers, watermark</code>）、大人びすぎる顔
+              （<code>adult man, old man</code>）も初期値・自動追加に入っています。
+            </p>
             <label class="field">
               <textarea id="negative" class="mono" rows="3" spellcheck="false" aria-label="ネガティブプロンプト"></textarea>
             </label>
@@ -571,6 +739,9 @@
             <p class="hint">
               各キャラの見た目を英語で入力します。空欄の項目は自動でスキップされるので、
               決まっているところだけ書けばOKです。名前はメモ用で、プロンプトには入りません。
+              顔が幼くなりやすいときは「年齢・顔つき」に
+              <code>15-year-old boy, youthful but mature face, sharp jawline</code>
+              のように年齢と顔つきを明記してください（FIVE FORCEの5人全員に初期値で入っています）。
             </p>
             <div id="chars"></div>
           </section>
@@ -583,6 +754,14 @@
             <p class="hint">入力に合わせて自動で更新されます。Regional Prompterは次の設定にしてください。</p>
 
             <div class="settings-grid">
+              <div class="setting must">
+                <span class="k">Regional Prompter 本体（Active / Enable）— これを忘れると全部混ざります</span>
+                <span class="v">ON（チェックを入れる）</span>
+              </div>
+              <div class="setting wide">
+                <span class="k">推奨キャンバスサイズ（正方形1024×1024は窮屈で余分な人が出やすい）</span>
+                <span class="v" id="canvas-size">2048×832 横長</span>
+              </div>
               <div class="setting">
                 <span class="k">生成モード（Generation Mode）</span>
                 <span class="v">Attention</span>
@@ -618,13 +797,15 @@
               </div>
               <textarea id="out-prompt" class="mono" readonly spellcheck="false" aria-label="組み立てたプロンプト"></textarea>
               <p class="warn" id="common-warn">
-                共通プロンプトが空です。共通プロンプトONでは先頭が共通エリアになるため、
-                画質タグなど何か入れてください。
+                共通プロンプトが空です。人数タグだけは自動で入りますが、
+                共通プロンプトONでは先頭が共通エリアになるため、画質タグなど何か入れてください。
               </p>
               <p class="note">
                 構成は「共通プロンプト → キャラ1 → キャラ2 …」の順で、
-                <code>BREAK</code> で区切られています。各キャラの先頭には人数固定のため
-                <code>1boy</code> を自動で付けています。
+                <code>BREAK</code> で区切られています。共通プロンプトの先頭には人数タグ
+                （<code id="count-tag-note">5boys, exactly five boys</code>）、
+                各キャラの先頭には <code>1boy, solo, single character in this region</code>
+                を自動で付けています（1エリアに1人だけ、という指定です）。
               </p>
             </div>
 
@@ -646,14 +827,50 @@
         <h2 id="h-tips">うまくいかないときのコツ</h2>
         <div class="tips-grid">
           <div class="tip">
-            <b>BREAKは消さない・大文字のまま</b>
-            <code>BREAK</code> がエリアの区切りです。消したり小文字にしたりすると、
-            キャラごとの振り分けが崩れます。
+            <b>Forgeのキャラ系スタイルプリセットは外す</b>
+            Regional Prompterを使うときは、プロンプト欄の横で選ばれている
+            「○○プリセット」のようなキャラ系スタイルプリセットを×で外してください。
+            プリセット側で自動追加される指定がRegional Prompterと一緒に効いて、
+            書いていないはずの狼・龍などの獣が出たり、衣装や画風が相手に移ったりします。
+            外してもまだ獣が出る場合は、ネガティブ初期値の
+            <code>animal, wolf, dragon, monster, creature, beast</code>
+            が抑え込みに効きます（消さないでください）。
+          </div>
+          <div class="tip">
+            <b>まずRegional PrompterがONか確認</b>
+            人数が増える・特徴が混ざる一番の原因は、Regional Prompterの
+            ActiveがOFFのまま生成することです。あわせて <code>BREAK</code> は
+            消さず大文字のままにしてください。エリアの区切りです。
+          </div>
+          <div class="tip">
+            <b>真ん中に余分な人が生えるとき</b>
+            2人の特徴が分かれて3人目になる典型パターンです。キャンバスを横長
+            （2人なら <code>1536×832</code>）にして1人分の幅を広げ、
+            共通プロンプトの <code>group photo</code> を外して
+            <code>standing apart, no touching, no overlap</code> で間隔を空けると減ります。
+            正方形 <code>1024×1024</code> は特に起きやすいので避けてください。
           </div>
           <div class="tip">
             <b>髪色などが混ざる（色移り）とき</b>
             そのキャラの髪を <code>(silver hair:1.2)</code> のように少し強めると安定します。
             共通プロンプト側に髪色や目の色を書かないことも大事です。
+          </div>
+          <div class="tip">
+            <b>顔が幼く（子どもっぽく）なるとき</b>
+            年齢を指定しないと、モデルが勝手に幼い顔に寄せがちです。各キャラの
+            「年齢・顔つき」に <code>15-year-old boy, youthful but mature face, sharp jawline</code>
+            のように年齢＋大人びた顔つきを書き、ネガティブの
+            <code>child, toddler, chibi, baby face, round face</code> を消さないでください。
+            それでも幼い回は混ざるので、複数枚生成して選ぶのが前提です。
+          </div>
+          <div class="tip">
+            <b>服の色・アイテムが相手に移るとき</b>
+            片方にだけあるはずのパーカーなどが、もう片方にも出る色移りです。
+            各キャラの「服」は省略せず最後まで書き切り、着ていないものは
+            <code>no hoodie</code> のように否定で明記してください
+            （例: 祥騎は <code>dark hooded jacket with red lining, no yellow hoodie</code>）。
+            目の色が左右で混ざる場合はネガティブの <code>heterochromia</code> が効きます。
+            完全な当たりは数枚に1枚なので、Batch Countを4〜8にして一番いい1枚を選ぶ運用がおすすめです。
           </div>
           <div class="tip">
             <b>全員おそろいの衣装にしたいとき</b>
@@ -672,58 +889,117 @@
       /* ============================================================
          初期値（ここを書き換えると、開いたときの入力内容を変えられます）
          ============================================================ */
+      /* group photo は人数が増えやすいので入れず、間隔を空ける構図タグで固める */
       var DEFAULT_COMMON =
-        "masterpiece, best quality, group photo, standing in a row, upper body, looking at viewer";
+        "masterpiece, best quality, wide composition, characters standing apart, " +
+        "clear space between characters, no touching, no overlap, " +
+        "full upper bodies visible, looking at viewer";
       var DEFAULT_NEGATIVE =
         "worst quality, low quality, bad anatomy, bad hands, extra fingers, missing fingers, " +
-        "deformed, blurry, duplicate, merged bodies, extra arms, extra legs";
+        "deformed, blurry, duplicate, duplicate character, cloned character, merged bodies, " +
+        "extra arms, extra legs, extra person, extra people, crowd, people in background, " +
+        "touching, overlapping, child, toddler, chibi, baby face, round face, heterochromia, " +
+        "animal, wolf, dragon, monster, creature, beast, sharp teeth, " +
+        "text, numbers, watermark, adult man, old man";
 
+      /* 人数タグと、人数オーバー対策のネガティブ（選んだ人数で切り替わる） */
+      var COUNT_WORDS = { 2: "two", 3: "three", 4: "four", 5: "five" };
+      var EXTRA_PERSON = {
+        2: "third person",
+        3: "fourth person",
+        4: "fifth person",
+        5: "sixth person"
+      };
+      var AUTO_NEGATIVES = [
+        "extra person",
+        "extra people",
+        "crowd",
+        "people in background",
+        "duplicate character",
+        "cloned character",
+        "touching",
+        "overlapping",
+        "child",
+        "toddler",
+        "chibi",
+        "baby face",
+        "round face",
+        "heterochromia",
+        "animal",
+        "wolf",
+        "dragon",
+        "monster",
+        "creature",
+        "beast",
+        "sharp teeth",
+        "text",
+        "numbers",
+        "watermark",
+        "adult man",
+        "old man"
+      ];
+
+      /* 人数ごとの推奨キャンバスサイズ（横長にして1人分の幅を確保する） */
+      var CANVAS_SIZES = {
+        2: "1536×832（1280×896でも可）横長",
+        3: "1536×832 横長",
+        4: "1792×832 横長",
+        5: "2048×832 横長"
+      };
+
+      /* FIVE FORCE 5人の公式設定（キャラ画像をもとにした初期値） */
       var DEFAULT_CHARACTERS = [
         {
           name: "麟",
-          hair: "messy silver hair",
-          eyes: "blue eyes",
-          outfit: "beige hoodie, black jacket",
-          expression: "bright smile",
+          age: "15-year-old boy, youthful but mature face, sharp jawline",
+          hair: "spiky messy white hair, black inner hair",
+          eyes: "vivid blue eyes",
+          outfit: "yellow hoodie, blue denim jacket",
+          expression: "bright smile, small fang",
           pose: "waving"
         },
         {
           name: "祥騎",
-          hair: "pink hair, black headband with crescent moon",
+          age: "15-year-old boy, youthful but mature face, sharp jawline",
+          hair: "spiky pink hair, black headband with red crescent moon",
           eyes: "red eyes",
-          outfit: "black jacket",
-          expression: "confident smile",
+          outfit: "black t-shirt, dark hooded jacket with red lining, no yellow hoodie",
+          expression: "confident grin, fang",
           pose: "arms crossed"
         },
         {
           name: "魁星",
-          hair: "",
-          eyes: "",
-          outfit: "",
+          age: "15-year-old boy, youthful but mature face, sharp jawline",
+          hair: "light blond messy hair, light blue backward cap",
+          eyes: "blue eyes",
+          outfit: "white t-shirt, light blue and white hooded jacket",
+          expression: "cheerful grin",
+          pose: "peace sign"
+        },
+        {
+          name: "大牙",
+          age: "15-year-old boy, youthful but mature face, sharp jawline",
+          hair: "soft silver gray hair",
+          eyes: "gray blue eyes",
+          outfit: "white v-neck t-shirt, black hooded jacket with cyan lining",
           expression: "gentle smile",
           pose: "hands behind back"
         },
         {
-          name: "大牙",
-          hair: "",
-          eyes: "",
-          outfit: "",
-          expression: "cheerful grin",
-          pose: "thumbs up"
-        },
-        {
           name: "出雲",
-          hair: "",
-          eyes: "",
-          outfit: "",
-          expression: "calm expression",
-          pose: "hand in pocket"
+          age: "15-year-old boy, youthful but mature face, sharp jawline",
+          hair: "spiky golden yellow hair",
+          eyes: "amber eyes, tan skin, x-shaped scar on left cheek",
+          outfit: "black tank top, muscular",
+          expression: "confident smile",
+          pose: "fist raised"
         }
       ];
 
       var ACCENTS = ["#22d3ee", "#f472b6", "#fbbf24", "#34d399", "#a78bfa"];
 
       var FIELDS = [
+        { key: "age", label: "年齢・顔つき", en: "Age / Face", placeholder: "例: 15-year-old boy, youthful but mature face, sharp jawline", wide: true },
         { key: "hair", label: "髪", en: "Hair", placeholder: "例: short black hair", wide: false },
         { key: "eyes", label: "目", en: "Eyes", placeholder: "例: brown eyes", wide: false },
         { key: "outfit", label: "服", en: "Outfit", placeholder: "例: school uniform, red necktie", wide: true },
@@ -742,6 +1018,10 @@
       var outNegative = document.getElementById("out-negative");
       var commonWarn = document.getElementById("common-warn");
       var copyStatus = document.getElementById("copy-status");
+      var guideRatio = document.getElementById("guide-ratio");
+      var canvasSize = document.getElementById("canvas-size");
+      var countTagHint = document.getElementById("count-tag-hint");
+      var countTagNote = document.getElementById("count-tag-note");
 
       /* ---------- キャラカードを生成 ---------- */
       function buildCards() {
@@ -843,23 +1123,45 @@
         var ratio = [];
         for (var r = 0; r < count; r++) ratio.push("1");
         outRatio.value = ratio.join(",");
+        guideRatio.textContent = outRatio.value;
+        canvasSize.textContent = CANVAS_SIZES[count];
+
+        // 人数タグ（例: 2boys, exactly two boys）
+        var countTag = count + "boys, exactly " + COUNT_WORDS[count] + " boys";
+        countTagHint.textContent = countTag;
+        countTagNote.textContent = countTag;
 
         // プロンプト: 共通 BREAK キャラ1 BREAK キャラ2 ...
         var common = commonEl.value.trim().replace(/,+$/, "").trim();
+        // 共通プロンプトに人数タグが無ければ先頭へ自動追加
+        var hasCountTag = new RegExp(
+          "(^|[^0-9a-z])(" + count + "\\s*boys?|" + COUNT_WORDS[count] + "\\s+boys?)\\b",
+          "i"
+        ).test(common);
+        var commonOut = hasCountTag
+          ? common
+          : countTag + (common ? ", " + common : "");
         var regions = [];
         for (var c = 0; c < count; c++) {
-          var parts = ["1boy"];
+          var parts = ["1boy", "solo", "single character in this region"];
           FIELDS.forEach(function (f) {
             var v = fieldValue(c, f.key);
             if (v) parts.push(v);
           });
           regions.push(parts.join(", "));
         }
-        outPrompt.value = [common].concat(regions).join("\nBREAK\n");
+        outPrompt.value = [commonOut].concat(regions).join("\nBREAK\n");
         commonWarn.className = "warn" + (common ? "" : " show");
 
-        // ネガティブ
-        outNegative.value = negativeEl.value.trim();
+        // ネガティブ: 人数オーバー対策を、入っていない分だけ自動追加
+        var negative = negativeEl.value.trim().replace(/,+$/, "").trim();
+        var lower = negative.toLowerCase();
+        var additions = [EXTRA_PERSON[count]].concat(AUTO_NEGATIVES).filter(
+          function (term) { return lower.indexOf(term) === -1; }
+        );
+        outNegative.value = additions.length
+          ? (negative ? negative + ", " : "") + additions.join(", ")
+          : negative;
       }
 
       /* ---------- 人数切り替え ---------- */
